@@ -1,0 +1,178 @@
+﻿@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+@{
+    var locations = ViewBag.Locations as List<BusLocation>;
+    var defaultDate = ViewBag.DefaultDate;
+}
+
+
+<div class="container mt-4">
+
+    <h3>Otobüs Bileti Ara</h3>
+
+    <form method="post" action="/Home/Search" id="searchForm">
+        <div class="row g-2 align-items-end mb-3">
+            <div class="col-12 col-md-5">
+                <label>Nereden</label>
+
+                <select id="originId" name="originId" class="form-control">
+                    <option value="">Seçiniz</option>
+
+                    @foreach (var city in locations)
+                    {
+                        <option value="@city.Id">@city.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-12 col-md-2 d-flex justify-content-center">
+                <button type="button" id="swapBtn" class="btn btn-secondary btn-sm px-3">
+                    Yer Değiştir
+                </button>
+            </div>
+
+            <div class="col-12 col-md-5">
+                <label>Nereye</label>
+
+                <select id="destinationId" name="destinationId" class="form-control">
+                    <option value="">Seçiniz</option>
+
+                    @foreach (var city in locations)
+                    {
+                        <option value="@city.Id">@city.Name</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="row justify-content-center mb-3">
+            <div class="col-12 col-md-6 col-lg-4">
+                <label>Tarih</label>
+
+                <input
+                    type="date"
+                    id="departureDate"
+                    name="departureDate"
+                    value="@defaultDate"
+                    min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                    class="form-control"
+                />
+            </div>
+        </div>
+
+        <div class="mb-3 d-flex justify-content-center gap-2">
+
+            <button type="button" id="todayBtn" class="btn btn-outline-primary">
+                Bugün
+            </button>
+
+            <button type="button" id="tomorrowBtn" class="btn btn-outline-primary">
+                Yarın
+            </button>
+
+        </div>
+
+        <div class="d-flex justify-content-center">
+            <button type="submit" class="btn btn-primary">
+                Seferleri Ara
+            </button>
+        </div>
+
+    </form>
+</div>
+
+@section Scripts{
+    <script>
+        const form = document.getElementById("searchForm");
+        const origin = document.getElementById("originId");
+        const destination = document.getElementById("destinationId");
+        const departureDate = document.getElementById("departureDate");
+
+        function syncCityOptions() {
+            const originValue = origin.value;
+            const destinationValue = destination.value;
+
+            Array.from(origin.options).forEach(function (option) {
+                option.disabled = option.value !== "" && option.value === destinationValue;
+            });
+
+            Array.from(destination.options).forEach(function (option) {
+                option.disabled = option.value !== "" && option.value === originValue;
+            });
+
+            if (originValue && destinationValue && originValue === destinationValue) {
+                destination.value = "";
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const savedSearch = localStorage.getItem("lastBusSearch");
+
+            if (!savedSearch) return;
+
+            try {
+                const data = JSON.parse(savedSearch);
+
+                if (data.originId && origin.querySelector(`option[value="${data.originId}"]`)) {
+                    origin.value = data.originId;
+                }
+
+                if (data.destinationId && destination.querySelector(`option[value="${data.destinationId}"]`)) {
+                    destination.value = data.destinationId;
+                }
+
+                if (data.departureDate) {
+                    departureDate.value = data.departureDate;
+                }
+            } catch (e) {
+                console.log("lastBusSearch parse edilemedi");
+            }
+
+            syncCityOptions();
+        });
+
+        form.addEventListener("submit", function () {
+            const data = {
+                originId: origin.value,
+                destinationId: destination.value,
+                departureDate: departureDate.value
+            };
+
+            localStorage.setItem("lastBusSearch", JSON.stringify(data));
+        });
+
+        document.getElementById("swapBtn").addEventListener("click", function () {
+            const temp = origin.value;
+
+            origin.value = destination.value;
+            destination.value = temp;
+
+            syncCityOptions();
+        });
+
+        origin.addEventListener("change", syncCityOptions);
+        destination.addEventListener("change", syncCityOptions);
+
+        syncCityOptions();
+
+        document.getElementById("todayBtn").addEventListener("click", function () {
+
+            const today = window.formatDateForInput(new Date());
+
+            document.getElementById("departureDate").value = today;
+        });
+
+        document.getElementById("tomorrowBtn").addEventListener("click", function () {
+
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+
+            document.getElementById("departureDate").value =
+                window.formatDateForInput(tomorrow);
+        });
+    </script>
+}

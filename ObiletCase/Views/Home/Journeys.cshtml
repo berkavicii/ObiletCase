@@ -1,0 +1,65 @@
+@model List<ObiletCase.Models.JourneyItem>
+
+@{
+    ViewData["Title"] = "Seferler";
+}
+
+<div class="container mt-4">
+    <h3 class="mb-3">Uygun Seferler</h3>
+
+    <div class="mb-4">
+        <a href="/Home/Index" class="btn btn-outline-secondary">Geri Dön</a>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-warning">
+            Seçilen kriterlere uygun sefer bulunamadı.
+        </div>
+    }
+    else
+    {
+        foreach (var item in Model)
+        {
+            <div class="card mb-3 shadow-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-3">
+                            <strong>@item.PartnerName</strong>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div>@item.OriginLocation</div>
+                            <small class="journeyDate">@item.Journey?.Departure</small>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div>@item.DestinationLocation</div>
+                            <small class="journeyDate">@item.Journey?.Arrival</small>
+                        </div>
+
+                        <div class="col-md-3 text-md-end">
+                            <strong>@string.Format("{0:0.00}", item.Journey?.InternetPrice) @item.Journey?.Currency</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@section Scripts {
+    <script>
+    document.querySelectorAll(".journeyDate").forEach(function (element) {
+        const value = element.textContent?.trim();
+
+        if (!value) {
+            return;
+        }
+
+        const date = new Date(value);
+
+        element.textContent = window.formatJourneyDateTime(date);
+    });
+    </script>
+}
